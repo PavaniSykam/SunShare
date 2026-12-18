@@ -1,8 +1,10 @@
 package com.sunshare.controller;
 
+import com.sunshare.dto.insights.CommunityComparisonDto;
 import com.sunshare.dto.insights.CommunityInsightsDto;
 import com.sunshare.dto.insights.InstallationInsightsDto;
 import com.sunshare.dto.insights.MeterInsightsDto;
+import com.sunshare.dto.insights.SolarWindowConfigDto;
 import com.sunshare.dto.insights.TrendsResponseDto;
 import com.sunshare.service.InsightsService;
 import org.springframework.http.ResponseEntity;
@@ -45,5 +47,17 @@ public class InsightsController {
     @GetMapping("/trends")
     public ResponseEntity<TrendsResponseDto> trends(@RequestParam(name = "year", required = false) Integer year) {
         return ResponseEntity.ok(insightsService.getCommunityTrends(year));
+    }
+
+    @GetMapping("/comparisons")
+    public ResponseEntity<CommunityComparisonDto> comparisons(
+            @RequestParam(name = "year", required = false) Integer year,
+            @RequestParam(name = "month", required = false) Integer month) {
+        return ResponseEntity.ok(insightsService.getCommunityComparisons(year, month));
+    }
+
+    @GetMapping("/solar-window")
+    public ResponseEntity<SolarWindowConfigDto> solarWindow() {
+        return ResponseEntity.ok(insightsService.getSolarWindowConfig());
     }
 }

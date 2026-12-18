@@ -1,6 +1,7 @@
 package com.sunshare.repository;
 
 import com.sunshare.entity.EnergyReading;
+import com.sunshare.entity.InstallationType;
 import com.sunshare.entity.ReadingStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -37,6 +38,23 @@ public interface EnergyReadingRepository extends JpaRepository<EnergyReading, Lo
         Integer getPeriodMonth();
         BigDecimal getGenerationKwh();
         BigDecimal getConsumptionKwh();
+        long getApprovedReadingsCount();
+    }
+
+    interface AreaComparisonProjection {
+        String getArea();
+        long getParticipatingInstallationsCount();
+        BigDecimal getApprovedGenerationKwh();
+        BigDecimal getApprovedConsumptionKwh();
+        BigDecimal getEstimatedSelfConsumptionKwh();
+        long getApprovedReadingsCount();
+    }
+
+    interface TypeComparisonProjection {
+        InstallationType getInstallationType();
+        long getParticipatingInstallationsCount();
+        BigDecimal getApprovedGenerationKwh();
+        BigDecimal getApprovedConsumptionKwh();
         long getApprovedReadingsCount();
     }
 
@@ -179,4 +197,49 @@ public interface EnergyReadingRepository extends JpaRepository<EnergyReading, Lo
         ORDER BY r.periodYear ASC, r.periodMonth ASC
         """)
     List<MonthlyTrendProjection> findApprovedTrendsByMeter(@Param("meterId") Long meterId);
+
+    @Query("""
+        SELECT
+            i.locationArea AS area,
+            COUNT(DISTINCT i.id) AS participatingInstallationsCount,
+            COALESCE(SUM(r.generationKwh), 0) AS approvedGenerationKwh,
+            COALESCE(SUM(r.consumptionKwh), 0) AS approvedConsumptionKwh,
+            COALESCE(SUM(CASE WHEN r.generationKwh < r.consumptionKwh THEN r.generationKwh ELSE r.consumptionKwh END), 0) AS estimatedSelfConsumptionKwh,
+            COUNT(r.id) AS approvedReadingsCount
+        FROM EnergyReading r
+        JOIN r.installation i
+        WHERE r.status = com.sunshare.entity.ReadingStatus.APPROVED
+          AND (:year IS NULL OR r.periodYear = :year)
+          AND (:month IS NULL OR r.periodMonth = :month)
+        GROUP BY i.locationArea
+        ORDER BY COALESCE(SUM(r.generationKwh), 0) DESC
+        """)
+    List<AreaComparisonProjection> findApprovedAreaComparisons(
+            @Param("year") Integer year,
+            @Param("month") Integer month);
+
+    @Query("""
+        SELECT
+            i.installationType AS installationType,
+            COUNT(DISTINCT i.id) AS participatingInstallationsCount,
+            COALESCE(SUM(r.generationKwh), 0) AS approvedGenerationKwh,
+            COALESCE(SUM(r.consumptionKwh), 0) AS approvedConsumptionKwh,
+            COUNT(r.id) AS approvedReadingsCount
+        FROM EnergyReading r
+        JOIN r.installation i
+        WHERE r.status = com.sunshare.entity.ReadingStatus.APPROVED
+          AND (:year IS NULL OR r.periodYear = :year)
+          AND (:month IS NULL OR r.periodMonth = :month)
+        GROUP BY i.installationType
+        ORDER BY COALESCE(SUM(r.generationKwh), 0) DESC
+        """)
+    List<TypeComparisonProjection> findApprovedInstallationTypeComparisons(
+            @Param("year") Integer year,
+            @Param("month") Integer month);
+
+    @Query("SELECT COUNT(i) FROM Installation i WHERE i.active = true")
+    long countActiveInstallations();
+
+    @Query("SELECT COUNT(m) FROM MemberMeter m WHERE m.active = true")
+    long countActiveMeters();
 }

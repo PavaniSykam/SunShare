@@ -74,4 +74,32 @@ class InsightsServiceTest {
         assertEquals(new BigDecimal("716.00"), dto.emissionEstimate().estimatedAvoidedCo2Kg());
         assertTrue(dto.selfConsumptionEstimateNote().startsWith("ESTIMATE:"));
     }
+
+    @Test
+    void getCommunityComparisons_andSolarWindow_shouldReturnAccurateBasisAndLimits() {
+        ApprovedTotalsProjection projection = new ApprovedTotalsProjection() {
+            @Override public BigDecimal getTotalGenerationKwh() { return new BigDecimal("500.000"); }
+            @Override public BigDecimal getTotalConsumptionKwh() { return new BigDecimal("350.000"); }
+            @Override public BigDecimal getEstimatedSelfConsumptionKwh() { return new BigDecimal("320.000"); }
+            @Override public long getApprovedReadingsCount() { return 4L; }
+            @Override public long getParticipatingInstallationsCount() { return 2L; }
+            @Override public long getParticipatingMetersCount() { return 1L; }
+        };
+
+        when(energyReadingRepository.sumApprovedCommunityTotals(2026, null)).thenReturn(projection);
+        when(energyReadingRepository.countActiveInstallations()).thenReturn(4L);
+        when(energyReadingRepository.countActiveMeters()).thenReturn(2L);
+        when(energyReadingRepository.findApprovedAreaComparisons(2026, null)).thenReturn(java.util.List.of());
+        when(energyReadingRepository.findApprovedInstallationTypeComparisons(2026, null)).thenReturn(java.util.List.of());
+
+        var comparisons = insightsService.getCommunityComparisons(2026, null);
+        assertEquals("APPROVED_READINGS_ONLY", comparisons.dataBasis());
+        assertEquals(new BigDecimal("50.0"), comparisons.installationCompletenessPercent());
+
+        var solarWindow = insightsService.getSolarWindowConfig();
+        assertEquals(10, solarWindow.startHour());
+        assertEquals(14, solarWindow.endHour());
+        assertEquals("GENERAL_EDUCATIONAL_DEFAULT", solarWindow.classification());
+        assertTrue(solarWindow.assumptionsDisclaimer().contains("Does not measure live solar surplus"));
+    }
 }
