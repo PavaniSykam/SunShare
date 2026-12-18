@@ -1,11 +1,10 @@
 import { Col, Container, Row } from 'react-bootstrap';
-import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
+import AppErrorBoundary from './components/AppErrorBoundary';
 import AppNavbar from './components/AppNavbar';
-import LoadingSpinner from './components/LoadingSpinner';
 import ProtectedRoute from './components/ProtectedRoute';
 import RoleRoute from './components/RoleRoute';
 import { AuthProvider } from './context/AuthContext';
-import { useAuth } from './hooks/useAuth';
 import CommunityBoardPage from './pages/CommunityBoardPage';
 import CommunityInsightsPage from './pages/CommunityInsightsPage';
 import CoordinatorDashboardPage from './pages/CoordinatorDashboardPage';
@@ -16,6 +15,7 @@ import LoginPortalPage from './pages/LoginPortalPage';
 import MemberDashboardPage from './pages/MemberDashboardPage';
 import MeterDetailPage from './pages/MeterDetailPage';
 import MetersPage from './pages/MetersPage';
+import NotFoundPage from './pages/NotFoundPage';
 import NotificationsPage from './pages/NotificationsPage';
 import PendingReviewsPage from './pages/PendingReviewsPage';
 import ReadingHistoryPage from './pages/ReadingHistoryPage';
@@ -24,16 +24,10 @@ import RegisterPage from './pages/RegisterPage';
 import ReportsPage from './pages/ReportsPage';
 import RoleLoginPage from './pages/RoleLoginPage';
 
-function FallbackRedirect() {
-  const { isAuthenticated, isCoordinator, loading } = useAuth();
-  if (loading) return <LoadingSpinner message="Restoring session..." />;
-  if (!isAuthenticated) return <Navigate to="/" replace />;
-  return <Navigate to={isCoordinator ? '/coordinator' : '/dashboard'} replace />;
-}
-
 export default function App() {
   return (
-    <AuthProvider>
+    <AppErrorBoundary>
+      <AuthProvider>
       <BrowserRouter>
         <div className="min-vh-100 bg-light d-flex flex-column">
           <AppNavbar />
@@ -67,7 +61,7 @@ export default function App() {
                 </Route>
               </Route>
 
-              <Route path="*" element={<FallbackRedirect />} />
+              <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </main>
           <footer className="bg-dark text-light py-4 mt-auto border-top border-secondary border-opacity-25">
@@ -101,5 +95,6 @@ export default function App() {
         </div>
       </BrowserRouter>
     </AuthProvider>
+    </AppErrorBoundary>
   );
 }

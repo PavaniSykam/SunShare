@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Badge, Button, Card, Col, Container, ListGroup, Row, Table } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import { Area, AreaChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -19,25 +19,23 @@ export default function MemberDashboardPage() {
   const [error, setError] = useState('');
   const [dashboard, setDashboard] = useState(null);
 
-  useEffect(() => {
-    let active = true;
-    async function loadDashboard() {
-      setLoading(true);
-      setError('');
-      try {
-        const res = await dashboardService.getMemberDashboard();
-        if (active) {
-          setDashboard(res);
-          refreshProfile();
-        }
-      } catch (err) {
-        if (active) setError(extractApiError(err, 'Failed to load member dashboard').message);
-      } finally {
-        if (active) setLoading(false);
-      }
+  const loadDashboard = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const res = await dashboardService.getMemberDashboard();
+      setDashboard(res);
+      refreshProfile();
+    } catch (err) {
+      setError(extractApiError(err, 'Failed to load member dashboard').message);
+    } finally {
+      setLoading(false);
     }
-    loadDashboard();
   }, [refreshProfile]);
+
+  useEffect(() => {
+    loadDashboard();
+  }, [loadDashboard]);
 
   if (loading) return <LoadingSpinner message="Loading member dashboard..." />;
 
@@ -82,7 +80,17 @@ export default function MemberDashboardPage() {
         </Card.Body>
       </Card>
 
-      <ErrorAlert message={error} />
+      <ErrorAlert message={error} onClose={() => setError('')} />
+      {!dashboard && error && (
+        <Card className="border-0 shadow-sm mb-4">
+          <Card.Body className="text-center py-4">
+            <p className="text-muted small mb-3">Unable to load your member statistics right now.</p>
+            <Button variant="success" size="sm" onClick={loadDashboard}>
+              Retry Dashboard Load
+            </Button>
+          </Card.Body>
+        </Card>
+      )}
       <DisclaimerBanner />
 
       {dashboard && (
