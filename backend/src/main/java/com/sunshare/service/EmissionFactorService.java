@@ -15,6 +15,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Manages configurable grid CO2 emission factors and calculates clearly labelled emission estimates.
@@ -61,24 +62,38 @@ public class EmissionFactorService {
     }
 
     @Transactional(readOnly = true)
-    public EmissionFactor resolveFactorForDate(LocalDate targetDate) {
+    public Optional<EmissionFactor> resolveOptionalFactorForDate(LocalDate targetDate) {
         return emissionFactorRepository.findActiveFactorForDate(targetDate)
                 .or(() -> emissionFactorRepository.findAllByOrderByEffectiveFromDesc()
                         .stream()
                         .filter(EmissionFactor::isActive)
-                        .findFirst())
+                        .findFirst());
+    }
+
+    @Transactional(readOnly = true)
+    public EmissionFactor resolveFactorForDate(LocalDate targetDate) {
+        return resolveOptionalFactorForDate(targetDate)
                 .orElseThrow(() -> new BusinessRuleException(
                         "No active emission factor is configured. A coordinator must configure one first."));
     }
 
     public BigDecimal calculateEstimatedAvoidedCo2Kg(BigDecimal generationKwh, EmissionFactor factor) {
-        if (generationKwh == null) {
+        if (generationKwh == null || factor == null || factor.getKgCo2PerKwh() == null) {
             return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
         }
         return generationKwh.multiply(factor.getKgCo2PerKwh()).setScale(2, RoundingMode.HALF_UP);
     }
 
     public EmissionEstimateDto buildEstimate(BigDecimal generationKwh, EmissionFactor factor) {
+        if (factor == null || factor.getKgCo2PerKwh() == null) {
+            return new EmissionEstimateDto(
+                    BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP),
+                    null,
+                    null,
+                    null,
+                    "No active grid emission factor is configured for the selected period; estimated avoided CO2 cannot be calculated."
+            );
+        }
         BigDecimal avoidedKg = calculateEstimatedAvoidedCo2Kg(generationKwh, factor);
         String disclaimer = String.format(
                 "ESTIMATE ONLY: Assumes 1 kWh of approved renewable generation offsets %s kg CO2 grid emissions (%s, effective %s). Educational prototype estimate, not certified carbon credits.",

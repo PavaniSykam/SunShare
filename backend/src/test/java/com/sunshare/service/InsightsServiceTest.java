@@ -102,4 +102,28 @@ class InsightsServiceTest {
         assertEquals("GENERAL_EDUCATIONAL_DEFAULT", solarWindow.classification());
         assertTrue(solarWindow.assumptionsDisclaimer().contains("Does not measure live solar surplus"));
     }
+
+    @Test
+    void getCommunityInsights_shouldHandleMissingEmissionFactorGracefully() {
+        ApprovedTotalsProjection projection = new ApprovedTotalsProjection() {
+            @Override public BigDecimal getTotalGenerationKwh() { return new BigDecimal("250.000"); }
+            @Override public BigDecimal getTotalConsumptionKwh() { return new BigDecimal("100.000"); }
+            @Override public BigDecimal getEstimatedSelfConsumptionKwh() { return new BigDecimal("90.000"); }
+            @Override public long getApprovedReadingsCount() { return 1L; }
+            @Override public long getParticipatingInstallationsCount() { return 1L; }
+            @Override public long getParticipatingMetersCount() { return 0L; }
+        };
+
+        when(energyReadingRepository.sumApprovedCommunityTotals(2026, 11)).thenReturn(projection);
+        when(emissionFactorRepository.findActiveFactorForDate(any())).thenReturn(java.util.Optional.empty());
+        when(emissionFactorRepository.findAllByOrderByEffectiveFromDesc()).thenReturn(java.util.List.of());
+
+        CommunityInsightsDto dto = insightsService.getCommunityInsights(2026, 11);
+
+        assertEquals(new BigDecimal("250.000"), dto.totalApprovedGenerationKwh());
+        assertEquals(new BigDecimal("0.00"), dto.emissionEstimate().estimatedAvoidedCo2Kg());
+        assertEquals(null, dto.emissionEstimate().factorKgCo2PerKwh());
+        assertEquals(null, dto.emissionEstimate().factorSource());
+        assertEquals(null, dto.emissionEstimate().effectiveFrom());
+    }
 }

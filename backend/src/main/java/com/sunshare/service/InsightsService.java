@@ -71,7 +71,7 @@ public class InsightsService {
         LocalDate targetDate = (year != null && month != null)
                 ? LocalDate.of(year, month, 1)
                 : LocalDate.now();
-        EmissionFactor factor = emissionFactorService.resolveFactorForDate(targetDate);
+        EmissionFactor factor = emissionFactorService.resolveOptionalFactorForDate(targetDate).orElse(null);
         EmissionEstimateDto emissionEstimate = emissionFactorService.buildEstimate(totalGen, factor);
 
         return new CommunityInsightsDto(
