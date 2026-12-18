@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import AppNavbar from './components/AppNavbar';
+import LoadingSpinner from './components/LoadingSpinner';
 import ProtectedRoute from './components/ProtectedRoute';
 import RoleRoute from './components/RoleRoute';
 import { AuthProvider } from './context/AuthContext';
@@ -20,7 +21,8 @@ import RegisterPage from './pages/RegisterPage';
 import ReportsPage from './pages/ReportsPage';
 
 function HomeRedirect() {
-  const { isAuthenticated, isCoordinator } = useAuth();
+  const { isAuthenticated, isCoordinator, loading } = useAuth();
+  if (loading) return <LoadingSpinner message="Restoring session..." />;
   if (!isAuthenticated) return <Navigate to="/login" replace />;
   return <Navigate to={isCoordinator ? '/coordinator' : '/dashboard'} replace />;
 }

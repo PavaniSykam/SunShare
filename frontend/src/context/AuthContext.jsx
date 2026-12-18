@@ -12,7 +12,7 @@ export function AuthProvider({ children }) {
   const [sessionExpiredMessage, setSessionExpiredMessage] = useState('');
 
   const refreshUnreadCount = useCallback(async () => {
-    const token = localStorage.getItem(TOKEN_STORAGE_KEY);
+    const token = sessionStorage.getItem(TOKEN_STORAGE_KEY);
     if (!token) {
       setUnreadNotifications(0);
       return;
@@ -26,7 +26,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   const refreshProfile = useCallback(async () => {
-    const token = localStorage.getItem(TOKEN_STORAGE_KEY);
+    const token = sessionStorage.getItem(TOKEN_STORAGE_KEY);
     if (!token) {
       setUser(null);
       setUnreadNotifications(0);
@@ -38,7 +38,7 @@ export function AuthProvider({ children }) {
       setUser(profile);
       await refreshUnreadCount();
     } catch {
-      localStorage.removeItem(TOKEN_STORAGE_KEY);
+      sessionStorage.removeItem(TOKEN_STORAGE_KEY);
       setUser(null);
       setUnreadNotifications(0);
     } finally {
@@ -52,6 +52,7 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     const handleUnauthorized = () => {
+      sessionStorage.removeItem(TOKEN_STORAGE_KEY);
       setUser(null);
       setUnreadNotifications(0);
       setSessionExpiredMessage('Your session has expired. Please log in again.');
@@ -62,8 +63,9 @@ export function AuthProvider({ children }) {
 
   const login = async (credentials) => {
     const data = await authService.login(credentials);
-    localStorage.setItem(TOKEN_STORAGE_KEY, data.token);
+    sessionStorage.setItem(TOKEN_STORAGE_KEY, data.token);
     setSessionExpiredMessage('');
+    setUnreadNotifications(0);
     setUser(data.user);
     await refreshUnreadCount();
     return data.user;
@@ -71,7 +73,7 @@ export function AuthProvider({ children }) {
 
   const register = async (payload) => {
     const data = await authService.register(payload);
-    localStorage.setItem(TOKEN_STORAGE_KEY, data.token);
+    sessionStorage.setItem(TOKEN_STORAGE_KEY, data.token);
     setSessionExpiredMessage('');
     setUser(data.user);
     setUnreadNotifications(0);
@@ -79,7 +81,7 @@ export function AuthProvider({ children }) {
   };
 
   const logout = () => {
-    localStorage.removeItem(TOKEN_STORAGE_KEY);
+    sessionStorage.removeItem(TOKEN_STORAGE_KEY);
     setUser(null);
     setUnreadNotifications(0);
     setSessionExpiredMessage('');
