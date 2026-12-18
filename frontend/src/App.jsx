@@ -1,4 +1,5 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { Col, Container, Row } from 'react-bootstrap';
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
 import AppNavbar from './components/AppNavbar';
 import LoadingSpinner from './components/LoadingSpinner';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -10,7 +11,8 @@ import CommunityInsightsPage from './pages/CommunityInsightsPage';
 import CoordinatorDashboardPage from './pages/CoordinatorDashboardPage';
 import InstallationDetailPage from './pages/InstallationDetailPage';
 import InstallationsPage from './pages/InstallationsPage';
-import LoginPage from './pages/LoginPage';
+import LandingPage from './pages/LandingPage';
+import LoginPortalPage from './pages/LoginPortalPage';
 import MemberDashboardPage from './pages/MemberDashboardPage';
 import MetersPage from './pages/MetersPage';
 import NotificationsPage from './pages/NotificationsPage';
@@ -19,11 +21,12 @@ import ReadingHistoryPage from './pages/ReadingHistoryPage';
 import ReadingSubmitPage from './pages/ReadingSubmitPage';
 import RegisterPage from './pages/RegisterPage';
 import ReportsPage from './pages/ReportsPage';
+import RoleLoginPage from './pages/RoleLoginPage';
 
-function HomeRedirect() {
+function FallbackRedirect() {
   const { isAuthenticated, isCoordinator, loading } = useAuth();
   if (loading) return <LoadingSpinner message="Restoring session..." />;
-  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (!isAuthenticated) return <Navigate to="/" replace />;
   return <Navigate to={isCoordinator ? '/coordinator' : '/dashboard'} replace />;
 }
 
@@ -35,8 +38,10 @@ export default function App() {
           <AppNavbar />
           <main className="flex-grow-1">
             <Routes>
-              <Route path="/" element={<HomeRedirect />} />
-              <Route path="/login" element={<LoginPage />} />
+              <Route path="/" element={<LandingPage />} />
+              <Route path="/login" element={<LoginPortalPage />} />
+              <Route path="/login/member" element={<RoleLoginPage portal="member" />} />
+              <Route path="/login/coordinator" element={<RoleLoginPage portal="coordinator" />} />
               <Route path="/register" element={<RegisterPage />} />
 
               <Route element={<ProtectedRoute />}>
@@ -60,11 +65,36 @@ export default function App() {
                 </Route>
               </Route>
 
-              <Route path="*" element={<HomeRedirect />} />
+              <Route path="*" element={<FallbackRedirect />} />
             </Routes>
           </main>
-          <footer className="bg-white border-top py-3 text-center text-muted small">
-            SunShare – Community Renewable Energy Exchange (Educational Prototype)
+          <footer className="bg-dark text-light py-4 mt-auto border-top border-secondary border-opacity-25">
+            <Container>
+              <Row className="gy-3 align-items-center small">
+                <Col md={6}>
+                  <div className="fw-bold text-warning">
+                    SunShare – Community Renewable Energy Exchange
+                  </div>
+                  <div className="text-light opacity-75">
+                    Educational prototype for TechForChange 2026 • SDG 7 &amp; SDG 13 visibility platform.
+                  </div>
+                </Col>
+                <Col md={6} className="text-md-end d-flex flex-wrap justify-content-md-end gap-3">
+                  <Link to="/" className="text-light text-decoration-none opacity-75">
+                    Home
+                  </Link>
+                  <Link to="/login/member" className="text-light text-decoration-none opacity-75">
+                    Member Sign In
+                  </Link>
+                  <Link to="/login/coordinator" className="text-light text-decoration-none opacity-75">
+                    Coordinator Sign In
+                  </Link>
+                  <Link to="/register" className="text-warning text-decoration-none fw-semibold">
+                    Register
+                  </Link>
+                </Col>
+              </Row>
+            </Container>
           </footer>
         </div>
       </BrowserRouter>

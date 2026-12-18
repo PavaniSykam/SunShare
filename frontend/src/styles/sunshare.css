@@ -1,0 +1,73 @@
+:root {
+  --sunshare-forest: #0b3d2e;
+  --sunshare-emerald: #157347;
+  --sunshare-mint: #ecfdf5;
+  --sunshare-amber: #f59e0b;
+  --sunshare-amber-soft: #fef3c7;
+  --sunshare-slate: #1e293b;
+}
+
+body {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  color: var(--sunshare-slate);
+  background-color: #f8fafc;
+}
+
+.sunshare-hero {
+  background: linear-gradient(135deg, #072c21 0%, #0f4c3a 55%, #166534 100%);
+  color: #ffffff;
+  position: relative;
+  overflow: hidden;
+}
+
+.sunshare-hero::after {
+  content: '';
+  position: absolute;
+  top: -120px;
+  right: -120px;
+  width: 380px;
+  height: 380px;
+  background: radial-gradient(circle, rgba(245, 158, 11, 0.25) 0%, rgba(245, 158, 11, 0) 70%);
+  pointer-events: none;
+}
+
+.sunshare-card-hover {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.sunshare-card-hover:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 0.75rem 1.5rem rgba(15, 23, 42, 0.08) !important;
+}
+
+.sunshare-icon-badge {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sunshare-auth-panel-member {
+  background: linear-gradient(145deg, #0b3d2e 0%, #157347 100%);
+  color: #ffffff;
+}
+
+.sunshare-auth-panel-coordinator {
+  background: linear-gradient(145deg, #0f172a 0%, #1e3a5f 100%);
+  color: #ffffff;
+}
+
+.sunshare-solar-window-card {
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  border-left: 5px solid #f59e0b;
+}
+
+.sunshare-sdg-card-7 {
+  border-top: 4px solid #f59e0b;
+}
+
+.sunshare-sdg-card-13 {
+  border-top: 4px solid #157347;
+}

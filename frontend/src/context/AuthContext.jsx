@@ -61,8 +61,24 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
   }, []);
 
-  const login = async (credentials) => {
+  const login = async (credentials, expectedRole = null) => {
     const data = await authService.login(credentials);
+    const actualRole = data?.user?.role;
+
+    if (expectedRole && actualRole !== expectedRole) {
+      const message =
+        expectedRole === 'COORDINATOR' && actualRole === 'MEMBER'
+          ? 'This account is registered as a Member/Prosumer. Please use Member Sign In.'
+          : expectedRole === 'MEMBER' && actualRole === 'COORDINATOR'
+            ? 'This account is registered as a Cooperative Coordinator. Please use Coordinator Sign In.'
+            : 'This account cannot sign in through this portal.';
+
+      const portalError = new Error(message);
+      portalError.isPortalMismatch = true;
+      portalError.actualRole = actualRole;
+      throw portalError;
+    }
+
     sessionStorage.setItem(TOKEN_STORAGE_KEY, data.token);
     setSessionExpiredMessage('');
     setUnreadNotifications(0);
