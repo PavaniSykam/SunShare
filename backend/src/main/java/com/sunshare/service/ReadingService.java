@@ -28,7 +28,9 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Handles monthly energy reading submissions, duplicate prevention, corrections,
@@ -135,9 +137,9 @@ public class ReadingService {
         Long submitterFilter = currentUser.getRole() == Role.COORDINATOR ? null : currentUser.getId();
 
         Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100));
-        Page<ReadingDto> result = readingRepository
-                .searchReadings(submitterFilter, status, year, month, pageable)
-                .map(ReadingDto::from);
+        Page<EnergyReading> rawPage = readingRepository.searchReadings(submitterFilter, status, year, month, pageable);
+        Map<Long, ReadingReview> latestReviews = loadLatestReviews(rawPage.getContent());
+        Page<ReadingDto> result = rawPage.map(r -> ReadingDto.from(r, latestReviews.get(r.getId())));
         return PagedResponse.from(result);
     }
 
@@ -145,7 +147,9 @@ public class ReadingService {
     public ReadingDto getById(Long id) {
         User currentUser = currentUserService.getCurrentUser();
         EnergyReading reading = findReadableReading(id, currentUser);
-        return ReadingDto.from(reading);
+        ReadingReview latest = reviewRepository.findByReadingIdInOrderByReviewedAtDesc(List.of(id))
+                .stream().findFirst().orElse(null);
+        return ReadingDto.from(reading, latest);
     }
 
     @Transactional(readOnly = true)
@@ -188,7 +192,7 @@ public class ReadingService {
 
         notificationService.notifyReadingReviewed(savedReading, request.decision(), trimmedComment);
 
-        return new ReviewOutcomeDto(ReadingDto.from(savedReading), ReadingReviewDto.from(savedReview));
+        return new ReviewOutcomeDto(ReadingDto.from(savedReading, savedReview), ReadingReviewDto.from(savedReview));
     }
 
     @Transactional(readOnly = true)
@@ -209,6 +213,18 @@ public class ReadingService {
             throw new ForbiddenOperationException("You do not have access to this energy reading");
         }
         return reading;
+    }
+
+    private Map<Long, ReadingReview> loadLatestReviews(List<EnergyReading> readings) {
+        if (readings == null || readings.isEmpty()) {
+            return Map.of();
+        }
+        List<Long> ids = readings.stream().map(EnergyReading::getId).toList();
+        Map<Long, ReadingReview> latestByReading = new HashMap<>();
+        for (ReadingReview review : reviewRepository.findByReadingIdInOrderByReviewedAtDesc(ids)) {
+            latestByReading.putIfAbsent(review.getReading().getId(), review);
+        }
+        return latestByReading;
     }
 
     private EnergyReading findOrThrow(Long id) {

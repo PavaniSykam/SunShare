@@ -3,6 +3,7 @@ package com.sunshare.repository;
 import com.sunshare.entity.ReadingReview;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -13,4 +14,6 @@ public interface ReadingReviewRepository extends JpaRepository<ReadingReview, Lo
     List<ReadingReview> findByReadingIdOrderByReviewedAtAsc(Long readingId);
 
     List<ReadingReview> findTop5ByOrderByReviewedAtDesc();
+
+    List<ReadingReview> findByReadingIdInOrderByReviewedAtDesc(Collection<Long> readingIds);
 }
