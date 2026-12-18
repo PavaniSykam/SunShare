@@ -28,4 +28,6 @@ public interface CommunityPostRepository extends JpaRepository<CommunityPost, Lo
             Pageable pageable);
 
     long countByModerationStatus(ModerationStatus status);
+
+    boolean existsByTitleIgnoreCase(String title);
 }

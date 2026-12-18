@@ -68,6 +68,12 @@ public interface EnergyReadingRepository extends JpaRepository<EnergyReading, Lo
     boolean existsByMemberMeterIdAndPeriodYearAndPeriodMonthAndStatusIn(
             Long memberMeterId, Integer periodYear, Integer periodMonth, Collection<ReadingStatus> statuses);
 
+    boolean existsByInstallationIdAndPeriodYearAndPeriodMonth(
+            Long installationId, Integer periodYear, Integer periodMonth);
+
+    boolean existsByMemberMeterIdAndPeriodYearAndPeriodMonth(
+            Long memberMeterId, Integer periodYear, Integer periodMonth);
+
     Page<EnergyReading> findByStatusOrderByCreatedAtAsc(ReadingStatus status, Pageable pageable);
 
     @Query("""

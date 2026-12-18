@@ -32,6 +32,8 @@ app:
     enabled: ${APP_SEED_ENABLED:false}
     coordinator-email: ${SEED_COORDINATOR_EMAIL:coordinator@sunshare.org}
     coordinator-password: ${SEED_COORDINATOR_PASSWORD:}
+    demo-enabled: ${APP_SEED_DEMO_ENABLED:false}
+    demo-password: ${SEED_DEMO_PASSWORD:}
   solar-window:
     start-hour: ${SOLAR_WINDOW_START_HOUR:10}
     end-hour: ${SOLAR_WINDOW_END_HOUR:14}

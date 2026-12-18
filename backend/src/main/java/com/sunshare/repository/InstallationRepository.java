@@ -8,12 +8,16 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Optional;
+
 /**
  * Repository for renewable energy installations.
  */
 public interface InstallationRepository extends JpaRepository<Installation, Long> {
 
     Page<Installation> findByOwnerId(Long ownerId, Pageable pageable);
+
+    Optional<Installation> findByOwnerIdAndNameIgnoreCase(Long ownerId, String name);
 
     long countByOwnerIdAndActiveTrue(Long ownerId);
 
