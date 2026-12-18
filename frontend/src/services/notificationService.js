@@ -14,5 +14,10 @@ export const notificationService = {
   async markAsRead(id) {
     const { data } = await apiClient.patch(`/notifications/${id}/read`);
     return data;
+  },
+
+  async markAllAsRead() {
+    const { data } = await apiClient.patch('/notifications/read-all');
+    return data;
   }
 };

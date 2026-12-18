@@ -27,9 +27,10 @@ public class NotificationController {
 
     @GetMapping
     public ResponseEntity<PagedResponse<NotificationDto>> list(
+            @RequestParam(name = "unreadOnly", defaultValue = "false") boolean unreadOnly,
             @RequestParam(name = "page", defaultValue = "0") int page,
             @RequestParam(name = "size", defaultValue = "10") int size) {
-        return ResponseEntity.ok(notificationService.listMyNotifications(page, size));
+        return ResponseEntity.ok(notificationService.listMyNotifications(unreadOnly, page, size));
     }
 
     @GetMapping("/unread-count")
@@ -40,5 +41,10 @@ public class NotificationController {
     @PatchMapping("/{id}/read")
     public ResponseEntity<NotificationDto> markRead(@PathVariable("id") Long id) {
         return ResponseEntity.ok(notificationService.markAsRead(id));
+    }
+
+    @PatchMapping("/read-all")
+    public ResponseEntity<UnreadCountDto> markAllRead() {
+        return ResponseEntity.ok(notificationService.markAllAsRead());
     }
 }

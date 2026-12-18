@@ -61,12 +61,17 @@ public class NotificationService {
 
     @Transactional(readOnly = true)
     public PagedResponse<NotificationDto> listMyNotifications(int page, int size) {
+        return listMyNotifications(false, page, size);
+    }
+
+    @Transactional(readOnly = true)
+    public PagedResponse<NotificationDto> listMyNotifications(boolean unreadOnly, int page, int size) {
         User currentUser = currentUserService.getCurrentUser();
         Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100));
-        Page<NotificationDto> result = notificationRepository
-                .findByRecipientIdOrderByCreatedAtDesc(currentUser.getId(), pageable)
-                .map(NotificationDto::from);
-        return PagedResponse.from(result);
+        Page<Notification> rawPage = unreadOnly
+                ? notificationRepository.findByRecipientIdAndReadFalseOrderByCreatedAtDesc(currentUser.getId(), pageable)
+                : notificationRepository.findByRecipientIdOrderByCreatedAtDesc(currentUser.getId(), pageable);
+        return PagedResponse.from(rawPage.map(NotificationDto::from));
     }
 
     @Transactional(readOnly = true)
@@ -85,5 +90,12 @@ public class NotificationService {
         }
         notification.setRead(true);
         return NotificationDto.from(notificationRepository.save(notification));
+    }
+
+    @Transactional
+    public UnreadCountDto markAllAsRead() {
+        User currentUser = currentUserService.getCurrentUser();
+        notificationRepository.markAllAsReadByRecipientId(currentUser.getId());
+        return new UnreadCountDto(0L);
     }
 }

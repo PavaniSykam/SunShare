@@ -242,4 +242,25 @@ public interface EnergyReadingRepository extends JpaRepository<EnergyReading, Lo
 
     @Query("SELECT COUNT(m) FROM MemberMeter m WHERE m.active = true")
     long countActiveMeters();
+
+    @Query("""
+        SELECT
+            COALESCE(SUM(r.generationKwh), 0) AS totalGenerationKwh,
+            COALESCE(SUM(r.consumptionKwh), 0) AS totalConsumptionKwh,
+            COALESCE(SUM(CASE
+                WHEN r.installation IS NOT NULL THEN
+                    CASE WHEN r.generationKwh < r.consumptionKwh THEN r.generationKwh ELSE r.consumptionKwh END
+                ELSE 0
+            END), 0) AS estimatedSelfConsumptionKwh,
+            COUNT(r.id) AS approvedReadingsCount,
+            COUNT(DISTINCT r.installation.id) AS participatingInstallationsCount,
+            COUNT(DISTINCT r.memberMeter.id) AS participatingMetersCount
+        FROM EnergyReading r
+        WHERE r.status = com.sunshare.entity.ReadingStatus.APPROVED
+          AND (:fromKey IS NULL OR (r.periodYear * 100 + r.periodMonth) >= :fromKey)
+          AND (:toKey IS NULL OR (r.periodYear * 100 + r.periodMonth) <= :toKey)
+        """)
+    ApprovedTotalsProjection sumApprovedReportTotals(
+            @Param("fromKey") Integer fromKey,
+            @Param("toKey") Integer toKey);
 }

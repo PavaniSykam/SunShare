@@ -1,12 +1,25 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Badge, Button, Card, Col, Container, Form, Modal, Row, Table } from 'react-bootstrap';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  Col,
+  Container,
+  Form,
+  Modal,
+  ProgressBar,
+  Row,
+  Table
+} from 'react-bootstrap';
 import DisclaimerBanner from '../components/DisclaimerBanner';
 import ErrorAlert from '../components/ErrorAlert';
 import LoadingSpinner from '../components/LoadingSpinner';
+import StatCard from '../components/StatCard';
 import { emissionFactorService } from '../services/emissionFactorService';
 import { reportService } from '../services/reportService';
 import { extractApiError } from '../utils/errorUtils';
-import { formatNumber } from '../utils/formatters';
+import { formatDateTime, formatNumber } from '../utils/formatters';
 
 export default function ReportsPage() {
   const [filters, setFilters] = useState({ fromYear: '', fromMonth: '', toYear: '', toMonth: '' });
@@ -37,7 +50,23 @@ export default function ReportsPage() {
     };
   }, [filters]);
 
+  const validateFilters = () => {
+    if (filters.fromMonth && !filters.fromYear) {
+      return 'Please enter From Year when specifying From Month.';
+    }
+    if (filters.toMonth && !filters.toYear) {
+      return 'Please enter To Year when specifying To Month.';
+    }
+    return '';
+  };
+
   const loadReport = useCallback(async () => {
+    const validationMsg = validateFilters();
+    if (validationMsg) {
+      setError(validationMsg);
+      return;
+    }
+
     setLoading(true);
     setError('');
     try {
@@ -52,13 +81,18 @@ export default function ReportsPage() {
     } finally {
       setLoading(false);
     }
-  }, [buildParams]);
+  }, [buildParams, filters]);
 
   useEffect(() => {
     loadReport();
   }, [loadReport]);
 
   const handleExportCsv = async () => {
+    const validationMsg = validateFilters();
+    if (validationMsg) {
+      setError(validationMsg);
+      return;
+    }
     setExporting(true);
     setError('');
     try {
@@ -74,6 +108,7 @@ export default function ReportsPage() {
       link.click();
       link.remove();
       window.URL.revokeObjectURL(url);
+      setFeedback('CSV report downloaded cleanly from backend API.');
     } catch (err) {
       setError(extractApiError(err, 'CSV export failed').message);
     } finally {
@@ -83,6 +118,7 @@ export default function ReportsPage() {
 
   const handleCreateFactor = async (e) => {
     e.preventDefault();
+    if (savingFactor) return;
     setFactorError({ message: '', fieldErrors: {} });
     setSavingFactor(true);
     try {
@@ -95,7 +131,7 @@ export default function ReportsPage() {
       });
       setShowFactorModal(false);
       setFactorForm({ kgCo2PerKwh: '', sourceName: '', region: '', effectiveFrom: '', effectiveTo: '' });
-      setFeedback('New emission factor saved and applied to reports.');
+      setFeedback('New emission factor saved and applied to community reports.');
       await loadReport();
     } catch (err) {
       setFactorError(extractApiError(err, 'Failed to save emission factor'));
@@ -104,21 +140,24 @@ export default function ReportsPage() {
     }
   };
 
+  const totals = report?.totals;
+
   return (
     <Container className="py-4">
       <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
-          <h1 className="h3 fw-bold mb-0">Coordinator Energy Reports &amp; CSV Export</h1>
+          <h1 className="h3 fw-bold mb-1">Coordinator Energy Reports &amp; CSV Export</h1>
           <div className="text-muted small">
-            Data Basis: <Badge bg="success">{report?.dataBasis || 'APPROVED_READINGS_ONLY'}</Badge>
+            Data Basis: <Badge bg="success">{report?.dataBasis || 'APPROVED_READINGS_ONLY'}</Badge>{' '}
+            {report?.generatedAt && <span className="ms-2">Generated: {formatDateTime(report.generatedAt)}</span>}
           </div>
         </div>
-        <div className="d-flex gap-2">
+        <div className="d-flex flex-wrap gap-2">
           <Button variant="outline-primary" size="sm" onClick={() => setShowFactorModal(true)}>
             + Configure Emission Factor
           </Button>
-          <Button variant="success" size="sm" disabled={exporting} onClick={handleExportCsv}>
-            {exporting ? 'Exporting...' : 'Download CSV Report'}
+          <Button variant="success" size="sm" disabled={exporting || loading} onClick={handleExportCsv}>
+            {exporting ? 'Exporting CSV...' : 'Download CSV Report'}
           </Button>
         </div>
       </div>
@@ -135,49 +174,50 @@ export default function ReportsPage() {
           'Report figures are aggregated strictly from APPROVED readings. Avoided emissions are educational estimates.'}
       </DisclaimerBanner>
 
+      {/* Date Range Filter Bar */}
       <Card className="shadow-sm border-0 mb-4">
         <Card.Body>
           <Row className="g-2 align-items-end">
             <Col sm={6} md={2}>
-              <Form.Label className="small mb-1">From Year</Form.Label>
+              <Form.Label className="small fw-semibold mb-1">From Year</Form.Label>
               <Form.Control
                 size="sm"
                 type="number"
-                placeholder="2026"
+                placeholder="e.g. 2026"
                 value={filters.fromYear}
                 onChange={(e) => setFilters({ ...filters, fromYear: e.target.value })}
               />
             </Col>
             <Col sm={6} md={2}>
-              <Form.Label className="small mb-1">From Month</Form.Label>
+              <Form.Label className="small fw-semibold mb-1">From Month</Form.Label>
               <Form.Control
                 size="sm"
                 type="number"
                 min={1}
                 max={12}
-                placeholder="1"
+                placeholder="1 - 12"
                 value={filters.fromMonth}
                 onChange={(e) => setFilters({ ...filters, fromMonth: e.target.value })}
               />
             </Col>
             <Col sm={6} md={2}>
-              <Form.Label className="small mb-1">To Year</Form.Label>
+              <Form.Label className="small fw-semibold mb-1">To Year</Form.Label>
               <Form.Control
                 size="sm"
                 type="number"
-                placeholder="2026"
+                placeholder="e.g. 2026"
                 value={filters.toYear}
                 onChange={(e) => setFilters({ ...filters, toYear: e.target.value })}
               />
             </Col>
             <Col sm={6} md={2}>
-              <Form.Label className="small mb-1">To Month</Form.Label>
+              <Form.Label className="small fw-semibold mb-1">To Month</Form.Label>
               <Form.Control
                 size="sm"
                 type="number"
                 min={1}
                 max={12}
-                placeholder="12"
+                placeholder="1 - 12"
                 value={filters.toMonth}
                 onChange={(e) => setFilters({ ...filters, toMonth: e.target.value })}
               />
@@ -199,27 +239,95 @@ export default function ReportsPage() {
       </Card>
 
       {loading ? (
-        <LoadingSpinner message="Generating report..." />
+        <LoadingSpinner message="Generating community energy report..." />
       ) : (
         report && (
           <>
-            {report.emissionFactor && (
-              <Card className="shadow-sm border-0 mb-4">
-                <Card.Body className="small">
-                  <strong>Applied Emission Factor:</strong> {report.emissionFactor.kgCo2PerKwh} kg CO₂/kWh •{' '}
-                  <strong>Source:</strong> {report.emissionFactor.sourceName} ({report.emissionFactor.region}) •{' '}
-                  <strong>Effective From:</strong> {report.emissionFactor.effectiveFrom}
-                </Card.Body>
-              </Card>
-            )}
+            {/* Report KPI Summary Cards */}
+            <Row className="g-3 mb-4">
+              <Col sm={6} lg={3}>
+                <StatCard
+                  title="Approved Generation"
+                  value={`${formatNumber(totals?.totalGenerationKwh, 3)} kWh`}
+                  subtitle={`${totals?.approvedReadingsCount ?? 0} approved readings in range`}
+                  accent="success"
+                />
+              </Col>
+              <Col sm={6} lg={3}>
+                <StatCard
+                  title="Approved Consumption"
+                  value={`${formatNumber(totals?.totalConsumptionKwh, 3)} kWh`}
+                  subtitle={`${totals?.participatingMetersCount ?? 0} participating meters`}
+                  accent="primary"
+                />
+              </Col>
+              <Col sm={6} lg={3}>
+                <StatCard
+                  title="Participating Installations"
+                  value={`${totals?.participatingInstallationsCount ?? 0} / ${totals?.totalActiveInstallationsCount ?? 0}`}
+                  subtitle={`${formatNumber(totals?.readingCompletenessPercent ?? 0, 1)}% active installation completeness`}
+                  accent="warning"
+                />
+              </Col>
+              <Col sm={6} lg={3}>
+                <StatCard
+                  title="Est. Avoided CO₂ Emissions"
+                  value={`${formatNumber(totals?.totalEstimatedAvoidedCo2Kg, 2)} kg`}
+                  subtitle={`Calculation Period: ${report.reportPeriod}`}
+                  accent="info"
+                />
+              </Col>
+            </Row>
 
+            {/* Reading Completeness & Applied Emission Factor Metadata */}
             <Card className="shadow-sm border-0 mb-4">
-              <Card.Header className="bg-white fw-semibold">
-                Monthly Breakdown ({report.reportPeriod})
+              <Card.Body className="small">
+                <Row className="g-3 align-items-center">
+                  <Col md={7}>
+                    {report.emissionFactor ? (
+                      <div>
+                        <div className="fw-semibold mb-1">Applied Emission Factor (Estimate Metadata)</div>
+                        <div>
+                          <Badge bg="info" text="dark" className="me-2">
+                            {report.emissionFactor.kgCo2PerKwh} kg CO₂/kWh
+                          </Badge>
+                          <strong>Source:</strong> {report.emissionFactor.sourceName} ({report.emissionFactor.region}) •{' '}
+                          <strong>Effective From:</strong> {report.emissionFactor.effectiveFrom}
+                          {report.emissionFactor.effectiveTo ? ` to ${report.emissionFactor.effectiveTo}` : ' (Active)'}
+                        </div>
+                      </div>
+                    ) : (
+                      <Alert variant="warning" className="mb-0 py-2">
+                        No active emission factor covers this calculation period. Configure a factor to calculate estimated avoided emissions.
+                      </Alert>
+                    )}
+                  </Col>
+                  <Col md={5}>
+                    <div className="d-flex justify-content-between fw-semibold mb-1">
+                      <span>Reading Completeness</span>
+                      <span>{formatNumber(totals?.readingCompletenessPercent ?? 0, 1)}%</span>
+                    </div>
+                    <ProgressBar
+                      now={Number(totals?.readingCompletenessPercent ?? 0)}
+                      variant="success"
+                      style={{ height: '10px' }}
+                    />
+                  </Col>
+                </Row>
+              </Card.Body>
+            </Card>
+
+            {/* Monthly Breakdown Table */}
+            <Card className="shadow-sm border-0 mb-4">
+              <Card.Header className="bg-white fw-semibold d-flex justify-content-between align-items-center">
+                <span>Monthly Breakdown ({report.reportPeriod})</span>
+                <span className="text-muted small">Strictly APPROVED records</span>
               </Card.Header>
               <Card.Body className="p-0">
                 {report.monthlyBreakdown.length === 0 ? (
-                  <div className="p-4 text-center text-muted">No approved readings in the selected range.</div>
+                  <div className="p-5 text-center text-muted">
+                    No approved readings found in the selected period range.
+                  </div>
                 ) : (
                   <Table responsive hover className="mb-0 align-middle small">
                     <thead className="table-light">
@@ -235,7 +343,9 @@ export default function ReportsPage() {
                       {report.monthlyBreakdown.map((row) => (
                         <tr key={row.period}>
                           <td className="fw-semibold">{row.period}</td>
-                          <td className="text-end">{formatNumber(row.approvedGenerationKwh, 3)}</td>
+                          <td className="text-end text-success fw-semibold">
+                            {formatNumber(row.approvedGenerationKwh, 3)}
+                          </td>
                           <td className="text-end">{formatNumber(row.approvedConsumptionKwh, 3)}</td>
                           <td className="text-end">{formatNumber(row.estimatedAvoidedCo2Kg, 2)}</td>
                           <td className="text-end">{row.approvedReadingsCount}</td>
@@ -245,10 +355,10 @@ export default function ReportsPage() {
                     <tfoot className="table-light fw-bold">
                       <tr>
                         <td>TOTAL</td>
-                        <td className="text-end">{formatNumber(report.totals.totalGenerationKwh, 3)}</td>
-                        <td className="text-end">{formatNumber(report.totals.totalConsumptionKwh, 3)}</td>
-                        <td className="text-end">{formatNumber(report.totals.totalEstimatedAvoidedCo2Kg, 2)}</td>
-                        <td />
+                        <td className="text-end">{formatNumber(totals.totalGenerationKwh, 3)}</td>
+                        <td className="text-end">{formatNumber(totals.totalConsumptionKwh, 3)}</td>
+                        <td className="text-end">{formatNumber(totals.totalEstimatedAvoidedCo2Kg, 2)}</td>
+                        <td className="text-end">{totals.approvedReadingsCount}</td>
                       </tr>
                     </tfoot>
                   </Table>
@@ -256,40 +366,53 @@ export default function ReportsPage() {
               </Card.Body>
             </Card>
 
+            {/* Configured Emission Factors History Table */}
             <Card className="shadow-sm border-0">
-              <Card.Header className="bg-white fw-semibold">Configured Emission Factors</Card.Header>
+              <Card.Header className="bg-white fw-semibold">Configured Emission Factors Registry</Card.Header>
               <Card.Body className="p-0">
-                <Table responsive className="mb-0 small">
-                  <thead className="table-light">
-                    <tr>
-                      <th>Factor (kg CO₂/kWh)</th>
-                      <th>Source</th>
-                      <th>Region</th>
-                      <th>Effective From</th>
-                      <th>Effective To</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {factors.map((f) => (
-                      <tr key={f.id}>
-                        <td className="fw-semibold">{f.kgCo2PerKwh}</td>
-                        <td>{f.sourceName}</td>
-                        <td>{f.region}</td>
-                        <td>{f.effectiveFrom}</td>
-                        <td>{f.effectiveTo || 'Present'}</td>
+                {factors.length === 0 ? (
+                  <div className="p-4 text-center text-muted small">
+                    No emission factors configured yet. Click “+ Configure Emission Factor” above to add one.
+                  </div>
+                ) : (
+                  <Table responsive className="mb-0 small align-middle">
+                    <thead className="table-light">
+                      <tr>
+                        <th>Factor (kg CO₂/kWh)</th>
+                        <th>Source</th>
+                        <th>Region</th>
+                        <th>Effective From</th>
+                        <th>Effective To</th>
+                        <th>Status</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </Table>
+                    </thead>
+                    <tbody>
+                      {factors.map((f) => (
+                        <tr key={f.id}>
+                          <td className="fw-semibold">{f.kgCo2PerKwh}</td>
+                          <td>{f.sourceName}</td>
+                          <td>{f.region}</td>
+                          <td>{f.effectiveFrom}</td>
+                          <td>{f.effectiveTo || 'Present'}</td>
+                          <td>
+                            <Badge bg={f.active ? 'success' : 'secondary'}>
+                              {f.active ? 'ACTIVE' : 'INACTIVE'}
+                            </Badge>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </Table>
+                )}
               </Card.Body>
             </Card>
           </>
         )
       )}
 
-      <Modal show={showFactorModal} onHide={() => setShowFactorModal(false)} centered>
+      <Modal show={showFactorModal} onHide={() => !savingFactor && setShowFactorModal(false)} centered>
         <Form onSubmit={handleCreateFactor}>
-          <Modal.Header closeButton>
+          <Modal.Header closeButton={!savingFactor}>
             <Modal.Title>Configure Emission Factor</Modal.Title>
           </Modal.Header>
           <Modal.Body>
@@ -347,7 +470,7 @@ export default function ReportsPage() {
             </Row>
           </Modal.Body>
           <Modal.Footer>
-            <Button variant="secondary" onClick={() => setShowFactorModal(false)}>
+            <Button variant="secondary" disabled={savingFactor} onClick={() => setShowFactorModal(false)}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" disabled={savingFactor}>

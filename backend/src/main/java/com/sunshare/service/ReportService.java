@@ -7,12 +7,14 @@ import com.sunshare.dto.report.ReportTotalsDto;
 import com.sunshare.entity.EmissionFactor;
 import com.sunshare.exception.BusinessRuleException;
 import com.sunshare.repository.EnergyReadingRepository;
+import com.sunshare.repository.EnergyReadingRepository.ApprovedTotalsProjection;
 import com.sunshare.repository.EnergyReadingRepository.MonthlyTrendProjection;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -89,16 +91,39 @@ public class ReportService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal totalAvoided = emissionFactorService.calculateEstimatedAvoidedCo2Kg(totalGen, factor);
 
+        ApprovedTotalsProjection summary = energyReadingRepository.sumApprovedReportTotals(fromKey, toKey);
+        long approvedReadingsCount = summary != null ? summary.getApprovedReadingsCount() : 0L;
+        long participatingInstallationsCount = summary != null ? summary.getParticipatingInstallationsCount() : 0L;
+        long participatingMetersCount = summary != null ? summary.getParticipatingMetersCount() : 0L;
+        long totalActiveInstallationsCount = energyReadingRepository.countActiveInstallations();
+
+        BigDecimal completenessPct = BigDecimal.ZERO;
+        if (totalActiveInstallationsCount > 0) {
+            completenessPct = BigDecimal.valueOf(participatingInstallationsCount)
+                    .multiply(BigDecimal.valueOf(100))
+                    .divide(BigDecimal.valueOf(totalActiveInstallationsCount), 1, RoundingMode.HALF_UP)
+                    .min(BigDecimal.valueOf(100));
+        }
+
         String periodLabel = formatPeriodLabel(fromYear, resolvedFromMonth, toYear, resolvedToMonth);
 
         return new EnergyReportDto(
                 periodLabel,
                 Instant.now(),
                 DATA_BASIS,
-                EmissionFactorDto.from(factor),
+                factor != null ? EmissionFactorDto.from(factor) : null,
                 DISCLAIMER,
                 breakdown,
-                new ReportTotalsDto(totalGen, totalCons, totalAvoided)
+                new ReportTotalsDto(
+                        totalGen,
+                        totalCons,
+                        totalAvoided,
+                        approvedReadingsCount,
+                        participatingInstallationsCount,
+                        totalActiveInstallationsCount,
+                        participatingMetersCount,
+                        completenessPct
+                )
         );
     }
 
@@ -107,14 +132,23 @@ public class ReportService {
     public String exportCsv(Integer fromYear, Integer fromMonth, Integer toYear, Integer toMonth) {
         EnergyReportDto report = generateReport(fromYear, fromMonth, toYear, toMonth);
         EmissionFactorDto factor = report.emissionFactor();
+        ReportTotalsDto totals = report.totals();
 
         StringBuilder csv = new StringBuilder();
         csv.append("# SunShare Educational Prototype - Community Energy & Estimated Avoided Emissions Report\n");
         csv.append("# Period: ").append(report.reportPeriod())
-                .append(" | Data Basis: APPROVED readings only\n");
-        csv.append("# Emission Factor: ").append(factor.kgCo2PerKwh())
-                .append(" kg CO2/kWh | Source: ").append(escapeCsv(factor.sourceName()))
-                .append(" | Effective From: ").append(factor.effectiveFrom()).append("\n");
+                .append(" | Data Basis: APPROVED readings only")
+                .append(" | Participating Installations: ").append(totals.participatingInstallationsCount())
+                .append('/').append(totals.totalActiveInstallationsCount())
+                .append(" (").append(totals.readingCompletenessPercent().toPlainString()).append("% completeness)\n");
+        if (factor != null) {
+            csv.append("# Emission Factor: ").append(factor.kgCo2PerKwh())
+                    .append(" kg CO2/kWh | Source: ").append(escapeCsv(factor.sourceName()))
+                    .append(" | Region: ").append(escapeCsv(factor.region()))
+                    .append(" | Effective From: ").append(factor.effectiveFrom()).append("\n");
+        } else {
+            csv.append("# Emission Factor: None configured for target period (Estimated Avoided CO2 = 0)\n");
+        }
         csv.append("# Disclaimer: ").append(report.disclaimer()).append("\n");
         csv.append("Period,Approved_Generation_kWh,Approved_Consumption_kWh,Estimated_Avoided_CO2_kg,Approved_Readings_Count\n");
 
@@ -127,10 +161,10 @@ public class ReportService {
         }
 
         csv.append("TOTAL,")
-                .append(report.totals().totalGenerationKwh().toPlainString()).append(',')
-                .append(report.totals().totalConsumptionKwh().toPlainString()).append(',')
-                .append(report.totals().totalEstimatedAvoidedCo2Kg().toPlainString()).append(',')
-                .append('\n');
+                .append(totals.totalGenerationKwh().toPlainString()).append(',')
+                .append(totals.totalConsumptionKwh().toPlainString()).append(',')
+                .append(totals.totalEstimatedAvoidedCo2Kg().toPlainString()).append(',')
+                .append(totals.approvedReadingsCount()).append('\n');
 
         return csv.toString();
     }
