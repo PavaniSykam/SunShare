@@ -26,6 +26,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -35,6 +36,7 @@ import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import org.springframework.data.domain.PageImpl;
 
 @ExtendWith(MockitoExtension.class)
 class ReadingServiceTest {
@@ -189,5 +191,26 @@ class ReadingServiceTest {
         assertEquals(ReadingStatus.APPROVED, outcome.reading().status());
         assertEquals(ReviewDecision.APPROVED, outcome.latestReview().decision());
         verify(notificationService).notifyReadingReviewed(pending, ReviewDecision.APPROVED, "Looks good");
+    }
+
+    @Test
+    void listPending_shouldNormalizeFiltersAndRejectInvalidSourceType() {
+        when(readingRepository.searchPendingReadings(eq(2026), eq(11), eq("INSTALLATION"), eq("%solar%"), any()))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        var page = readingService.listPending(2026, 11, "installation", " Solar ", 0, 10);
+        assertEquals(0, page.totalElements());
+
+        assertThrows(BusinessRuleException.class,
+                () -> readingService.listPending(null, null, "GRID_EXPORT", null, 0, 10));
+    }
+
+    @Test
+    void listReviewHistory_shouldPassDecisionAndNormalizedSearch() {
+        when(reviewRepository.searchReviewHistory(eq(ReviewDecision.REJECTED), eq("%inverter%"), any()))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        var history = readingService.listReviewHistory(ReviewDecision.REJECTED, " Inverter ", 0, 10);
+        assertEquals(0, history.totalElements());
     }
 }

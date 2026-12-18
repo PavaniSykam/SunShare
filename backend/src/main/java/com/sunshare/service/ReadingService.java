@@ -1,6 +1,7 @@
 package com.sunshare.service;
 
 import com.sunshare.dto.PagedResponse;
+import com.sunshare.dto.dashboard.RecentReviewActivityDto;
 import com.sunshare.dto.reading.ReadingDto;
 import com.sunshare.dto.reading.ReadingRequest;
 import com.sunshare.dto.reading.ReadingReviewDto;
@@ -155,10 +156,30 @@ public class ReadingService {
     @Transactional(readOnly = true)
     @PreAuthorize("hasRole('COORDINATOR')")
     public PagedResponse<ReadingDto> listPending(int page, int size) {
+        return listPending(null, null, null, null, page, size);
+    }
+
+    @Transactional(readOnly = true)
+    @PreAuthorize("hasRole('COORDINATOR')")
+    public PagedResponse<ReadingDto> listPending(
+            Integer year, Integer month, String sourceType, String search, int page, int size) {
         Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100));
+        String normalizedSourceType = normalizeSourceType(sourceType);
+        String searchPattern = toLikePattern(search);
         Page<ReadingDto> result = readingRepository
-                .findByStatusOrderByCreatedAtAsc(ReadingStatus.PENDING, pageable)
+                .searchPendingReadings(year, month, normalizedSourceType, searchPattern, pageable)
                 .map(ReadingDto::from);
+        return PagedResponse.from(result);
+    }
+
+    @Transactional(readOnly = true)
+    @PreAuthorize("hasRole('COORDINATOR')")
+    public PagedResponse<RecentReviewActivityDto> listReviewHistory(
+            ReviewDecision decision, String search, int page, int size) {
+        Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100));
+        Page<RecentReviewActivityDto> result = reviewRepository
+                .searchReviewHistory(decision, toLikePattern(search), pageable)
+                .map(RecentReviewActivityDto::from);
         return PagedResponse.from(result);
     }
 
@@ -225,6 +246,24 @@ public class ReadingService {
             latestByReading.putIfAbsent(review.getReading().getId(), review);
         }
         return latestByReading;
+    }
+
+    private String normalizeSourceType(String sourceType) {
+        if (sourceType == null || sourceType.isBlank()) {
+            return "ALL";
+        }
+        String normalized = sourceType.trim().toUpperCase();
+        if (!normalized.equals("INSTALLATION") && !normalized.equals("METER") && !normalized.equals("ALL")) {
+            throw new BusinessRuleException("sourceType filter must be ALL, INSTALLATION, or METER");
+        }
+        return normalized;
+    }
+
+    private String toLikePattern(String search) {
+        if (search == null || search.isBlank()) {
+            return "";
+        }
+        return "%" + search.trim().toLowerCase() + "%";
     }
 
     private EnergyReading findOrThrow(Long id) {

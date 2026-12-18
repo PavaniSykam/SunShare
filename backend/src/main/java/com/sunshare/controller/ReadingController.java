@@ -1,12 +1,14 @@
 package com.sunshare.controller;
 
 import com.sunshare.dto.PagedResponse;
+import com.sunshare.dto.dashboard.RecentReviewActivityDto;
 import com.sunshare.dto.reading.ReadingDto;
 import com.sunshare.dto.reading.ReadingRequest;
 import com.sunshare.dto.reading.ReadingReviewDto;
 import com.sunshare.dto.reading.ReviewOutcomeDto;
 import com.sunshare.dto.reading.ReviewRequest;
 import com.sunshare.entity.ReadingStatus;
+import com.sunshare.entity.ReviewDecision;
 import com.sunshare.service.ReadingService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -52,9 +54,22 @@ public class ReadingController {
 
     @GetMapping("/pending")
     public ResponseEntity<PagedResponse<ReadingDto>> listPending(
+            @RequestParam(name = "year", required = false) Integer year,
+            @RequestParam(name = "month", required = false) Integer month,
+            @RequestParam(name = "sourceType", required = false) String sourceType,
+            @RequestParam(name = "search", required = false) String search,
             @RequestParam(name = "page", defaultValue = "0") int page,
             @RequestParam(name = "size", defaultValue = "10") int size) {
-        return ResponseEntity.ok(readingService.listPending(page, size));
+        return ResponseEntity.ok(readingService.listPending(year, month, sourceType, search, page, size));
+    }
+
+    @GetMapping("/reviews")
+    public ResponseEntity<PagedResponse<RecentReviewActivityDto>> listReviewHistory(
+            @RequestParam(name = "decision", required = false) ReviewDecision decision,
+            @RequestParam(name = "search", required = false) String search,
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "10") int size) {
+        return ResponseEntity.ok(readingService.listReviewHistory(decision, search, page, size));
     }
 
     @GetMapping("/{id}")

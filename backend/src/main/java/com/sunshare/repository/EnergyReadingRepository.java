@@ -52,6 +52,30 @@ public interface EnergyReadingRepository extends JpaRepository<EnergyReading, Lo
 
     Page<EnergyReading> findByStatusOrderByCreatedAtAsc(ReadingStatus status, Pageable pageable);
 
+    @Query("""
+        SELECT r FROM EnergyReading r
+        LEFT JOIN r.installation i
+        LEFT JOIN r.memberMeter m
+        WHERE r.status = com.sunshare.entity.ReadingStatus.PENDING
+          AND (:year IS NULL OR r.periodYear = :year)
+          AND (:month IS NULL OR r.periodMonth = :month)
+          AND (:sourceType = 'ALL'
+               OR (:sourceType = 'INSTALLATION' AND i IS NOT NULL)
+               OR (:sourceType = 'METER' AND m IS NOT NULL))
+          AND (:searchPattern = ''
+               OR LOWER(r.submittedBy.fullName) LIKE :searchPattern
+               OR (i IS NOT NULL AND LOWER(i.name) LIKE :searchPattern)
+               OR (m IS NOT NULL AND LOWER(m.label) LIKE :searchPattern)
+               OR (r.notes IS NOT NULL AND LOWER(r.notes) LIKE :searchPattern))
+        ORDER BY r.createdAt ASC
+        """)
+    Page<EnergyReading> searchPendingReadings(
+            @Param("year") Integer year,
+            @Param("month") Integer month,
+            @Param("sourceType") String sourceType,
+            @Param("searchPattern") String searchPattern,
+            Pageable pageable);
+
     long countByStatus(ReadingStatus status);
 
     long countByStatusAndCreatedAtBefore(ReadingStatus status, Instant cutoff);

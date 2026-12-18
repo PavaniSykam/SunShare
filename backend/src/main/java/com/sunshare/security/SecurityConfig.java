@@ -66,7 +66,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
-                        .requestMatchers("/api/readings/pending", "/api/readings/*/review").hasRole("COORDINATOR")
+                        .requestMatchers("/api/readings/pending", "/api/readings/reviews", "/api/readings/*/review").hasRole("COORDINATOR")
                         .requestMatchers("/api/community-posts/*/moderate").hasRole("COORDINATOR")
                         .requestMatchers("/api/reports/**").hasRole("COORDINATOR")
                         .requestMatchers("/api/dashboard/coordinator").hasRole("COORDINATOR")

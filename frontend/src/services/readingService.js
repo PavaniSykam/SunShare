@@ -29,5 +29,10 @@ export const readingService = {
   async getReviewHistory(id) {
     const { data } = await apiClient.get(`/readings/${id}/reviews`);
     return data;
+  },
+
+  async listCoordinatorReviews(params = {}) {
+    const { data } = await apiClient.get('/readings/reviews', { params });
+    return data;
   }
 };
