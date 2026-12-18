@@ -11,4 +11,6 @@ import java.util.List;
 public interface ReadingReviewRepository extends JpaRepository<ReadingReview, Long> {
 
     List<ReadingReview> findByReadingIdOrderByReviewedAtAsc(Long readingId);
+
+    List<ReadingReview> findTop5ByOrderByReviewedAtDesc();
 }

@@ -69,6 +69,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/readings/pending", "/api/readings/*/review").hasRole("COORDINATOR")
                         .requestMatchers("/api/community-posts/*/moderate").hasRole("COORDINATOR")
                         .requestMatchers("/api/reports/**").hasRole("COORDINATOR")
+                        .requestMatchers("/api/dashboard/coordinator").hasRole("COORDINATOR")
                         .requestMatchers(HttpMethod.POST, "/api/emission-factors/**").hasRole("COORDINATOR")
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().denyAll())

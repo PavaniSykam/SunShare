@@ -26,4 +26,6 @@ public interface CommunityPostRepository extends JpaRepository<CommunityPost, Lo
             @Param("category") PostCategory category,
             @Param("area") String area,
             Pageable pageable);
+
+    long countByModerationStatus(ModerationStatus status);
 }

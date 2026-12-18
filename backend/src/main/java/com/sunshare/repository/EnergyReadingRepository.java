@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 
@@ -16,6 +17,11 @@ import java.util.List;
  * Repository for monthly EnergyReading records and APPROVED-only community aggregations.
  */
 public interface EnergyReadingRepository extends JpaRepository<EnergyReading, Long> {
+
+    interface UserRecordedTotalsProjection {
+        BigDecimal getTotalGenerationKwh();
+        BigDecimal getTotalConsumptionKwh();
+    }
 
     interface ApprovedTotalsProjection {
         BigDecimal getTotalGenerationKwh();
@@ -45,6 +51,24 @@ public interface EnergyReadingRepository extends JpaRepository<EnergyReading, Lo
             Long memberMeterId, Integer periodYear, Integer periodMonth, Collection<ReadingStatus> statuses);
 
     Page<EnergyReading> findByStatusOrderByCreatedAtAsc(ReadingStatus status, Pageable pageable);
+
+    long countByStatus(ReadingStatus status);
+
+    long countByStatusAndCreatedAtBefore(ReadingStatus status, Instant cutoff);
+
+    long countBySubmittedById(Long submittedById);
+
+    long countBySubmittedByIdAndStatus(Long submittedById, ReadingStatus status);
+
+    @Query("""
+        SELECT
+            COALESCE(SUM(r.generationKwh), 0) AS totalGenerationKwh,
+            COALESCE(SUM(r.consumptionKwh), 0) AS totalConsumptionKwh
+        FROM EnergyReading r
+        WHERE r.submittedBy.id = :submittedById
+          AND r.status <> com.sunshare.entity.ReadingStatus.SUPERSEDED
+        """)
+    UserRecordedTotalsProjection sumUserRecordedTotals(@Param("submittedById") Long submittedById);
 
     @Query("""
         SELECT r FROM EnergyReading r
