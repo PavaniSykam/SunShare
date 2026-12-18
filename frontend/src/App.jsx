@@ -14,6 +14,7 @@ import InstallationsPage from './pages/InstallationsPage';
 import LandingPage from './pages/LandingPage';
 import LoginPortalPage from './pages/LoginPortalPage';
 import MemberDashboardPage from './pages/MemberDashboardPage';
+import MeterDetailPage from './pages/MeterDetailPage';
 import MetersPage from './pages/MetersPage';
 import NotificationsPage from './pages/NotificationsPage';
 import PendingReviewsPage from './pages/PendingReviewsPage';
@@ -49,6 +50,7 @@ export default function App() {
                 <Route path="/community" element={<CommunityBoardPage />} />
                 <Route path="/notifications" element={<NotificationsPage />} />
                 <Route path="/installations/:id" element={<InstallationDetailPage />} />
+                <Route path="/meters/:id" element={<MeterDetailPage />} />
 
                 <Route element={<RoleRoute allowedRoles={['MEMBER']} />}>
                   <Route path="/dashboard" element={<MemberDashboardPage />} />

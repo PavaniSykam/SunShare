@@ -15,7 +15,8 @@ public record MemberMeterDto(
         String label,
         String locationArea,
         boolean active,
-        Instant createdAt
+        Instant createdAt,
+        Instant updatedAt
 ) {
     public static MemberMeterDto from(MemberMeter meter) {
         return new MemberMeterDto(
@@ -26,7 +27,8 @@ public record MemberMeterDto(
                 meter.getLabel(),
                 meter.getLocationArea(),
                 meter.isActive(),
-                meter.getCreatedAt()
+                meter.getCreatedAt(),
+                meter.getUpdatedAt()
         );
     }
 }

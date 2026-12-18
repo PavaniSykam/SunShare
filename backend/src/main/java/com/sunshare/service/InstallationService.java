@@ -93,6 +93,14 @@ public class InstallationService {
     }
 
     @Transactional
+    public InstallationDto deactivate(Long id) {
+        User currentUser = currentUserService.getCurrentUser();
+        Installation installation = findOwnedInstallation(id, currentUser);
+        installation.setActive(false);
+        return InstallationDto.from(installationRepository.save(installation));
+    }
+
+    @Transactional
     public DeleteResultDto delete(Long id) {
         User currentUser = currentUserService.getCurrentUser();
         Installation installation = findOwnedInstallation(id, currentUser);

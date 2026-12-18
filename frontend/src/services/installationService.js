@@ -21,6 +21,11 @@ export const installationService = {
     return data;
   },
 
+  async deactivate(id) {
+    const { data } = await apiClient.patch(`/installations/${id}/deactivate`);
+    return data;
+  },
+
   async remove(id) {
     const { data } = await apiClient.delete(`/installations/${id}`);
     return data;

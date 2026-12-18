@@ -12,12 +12,15 @@ import com.sunshare.exception.ForbiddenOperationException;
 import com.sunshare.exception.ResourceNotFoundException;
 import com.sunshare.repository.EnergyReadingRepository;
 import com.sunshare.repository.MemberMeterRepository;
+import org.hibernate.Hibernate;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Objects;
 
 /**
  * Business logic and ownership enforcement for member consumption meters.
@@ -73,6 +76,20 @@ public class MemberMeterService {
         return PagedResponse.from(result);
     }
 
+    @Transactional(readOnly = true)
+    public MemberMeterDto getById(Long id) {
+        User currentUser = currentUserService.getCurrentUser();
+        return MemberMeterDto.from(findReadableMeter(id, currentUser));
+    }
+
+    @Transactional
+    public MemberMeterDto deactivate(Long id) {
+        User currentUser = currentUserService.getCurrentUser();
+        MemberMeter meter = findOwnedMeter(id, currentUser);
+        meter.setActive(false);
+        return MemberMeterDto.from(memberMeterRepository.save(meter));
+    }
+
     @Transactional
     public DeleteResultDto delete(Long id) {
         User currentUser = currentUserService.getCurrentUser();
@@ -89,12 +106,29 @@ public class MemberMeterService {
     }
 
     @Transactional(readOnly = true)
+    public MemberMeter findReadableMeter(Long id, User currentUser) {
+        MemberMeter meter = findOrThrow(id);
+        User owner = (User) Hibernate.unproxy(meter.getOwner());
+        boolean isOwner = owner != null && Objects.equals(owner.getId(), currentUser.getId());
+        boolean isCoordinator = currentUser.getRole() == Role.COORDINATOR;
+        if (!isOwner && !isCoordinator) {
+            throw new ForbiddenOperationException("You do not have access to this meter");
+        }
+        return meter;
+    }
+
+    @Transactional(readOnly = true)
     public MemberMeter findOwnedMeter(Long id, User currentUser) {
-        MemberMeter meter = memberMeterRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Meter not found with id: " + id));
-        if (!meter.getOwner().getId().equals(currentUser.getId())) {
+        MemberMeter meter = findOrThrow(id);
+        User owner = (User) Hibernate.unproxy(meter.getOwner());
+        if (owner == null || !Objects.equals(owner.getId(), currentUser.getId())) {
             throw new ForbiddenOperationException("Only the meter owner can access or modify this meter");
         }
         return meter;
+    }
+
+    private MemberMeter findOrThrow(Long id) {
+        return memberMeterRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Meter not found with id: " + id));
     }
 }

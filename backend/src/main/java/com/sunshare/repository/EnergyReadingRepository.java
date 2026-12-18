@@ -140,4 +140,19 @@ public interface EnergyReadingRepository extends JpaRepository<EnergyReading, Lo
         ORDER BY r.periodYear ASC, r.periodMonth ASC
         """)
     List<MonthlyTrendProjection> findApprovedTrendsByInstallation(@Param("installationId") Long installationId);
+
+    @Query("""
+        SELECT
+            r.periodYear AS periodYear,
+            r.periodMonth AS periodMonth,
+            COALESCE(SUM(r.generationKwh), 0) AS generationKwh,
+            COALESCE(SUM(r.consumptionKwh), 0) AS consumptionKwh,
+            COUNT(r.id) AS approvedReadingsCount
+        FROM EnergyReading r
+        WHERE r.status = com.sunshare.entity.ReadingStatus.APPROVED
+          AND r.memberMeter.id = :meterId
+        GROUP BY r.periodYear, r.periodMonth
+        ORDER BY r.periodYear ASC, r.periodMonth ASC
+        """)
+    List<MonthlyTrendProjection> findApprovedTrendsByMeter(@Param("meterId") Long meterId);
 }

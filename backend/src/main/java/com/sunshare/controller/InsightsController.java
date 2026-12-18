@@ -2,6 +2,7 @@ package com.sunshare.controller;
 
 import com.sunshare.dto.insights.CommunityInsightsDto;
 import com.sunshare.dto.insights.InstallationInsightsDto;
+import com.sunshare.dto.insights.MeterInsightsDto;
 import com.sunshare.dto.insights.TrendsResponseDto;
 import com.sunshare.service.InsightsService;
 import org.springframework.http.ResponseEntity;
@@ -34,6 +35,11 @@ public class InsightsController {
     @GetMapping("/installation/{id}")
     public ResponseEntity<InstallationInsightsDto> installation(@PathVariable("id") Long id) {
         return ResponseEntity.ok(insightsService.getInstallationInsights(id));
+    }
+
+    @GetMapping("/meter/{id}")
+    public ResponseEntity<MeterInsightsDto> meter(@PathVariable("id") Long id) {
+        return ResponseEntity.ok(insightsService.getMeterInsights(id));
     }
 
     @GetMapping("/trends")

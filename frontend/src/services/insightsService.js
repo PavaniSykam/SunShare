@@ -11,6 +11,11 @@ export const insightsService = {
     return data;
   },
 
+  async getMeter(id) {
+    const { data } = await apiClient.get(`/insights/meter/${id}`);
+    return data;
+  },
+
   async getTrends(params = {}) {
     const { data } = await apiClient.get('/insights/trends', { params });
     return data;

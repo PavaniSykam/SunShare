@@ -26,6 +26,8 @@ class InsightsServiceTest {
     @Mock
     private InstallationService installationService;
     @Mock
+    private MemberMeterService memberMeterService;
+    @Mock
     private CurrentUserService currentUserService;
     @Mock
     private com.sunshare.repository.EmissionFactorRepository emissionFactorRepository;
@@ -39,6 +41,7 @@ class InsightsServiceTest {
         insightsService = new InsightsService(
                 energyReadingRepository,
                 installationService,
+                memberMeterService,
                 emissionFactorService,
                 currentUserService
         );

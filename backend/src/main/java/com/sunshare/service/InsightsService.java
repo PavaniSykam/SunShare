@@ -3,10 +3,12 @@ package com.sunshare.service;
 import com.sunshare.dto.insights.CommunityInsightsDto;
 import com.sunshare.dto.insights.EmissionEstimateDto;
 import com.sunshare.dto.insights.InstallationInsightsDto;
+import com.sunshare.dto.insights.MeterInsightsDto;
 import com.sunshare.dto.insights.MonthlyTrendPointDto;
 import com.sunshare.dto.insights.TrendsResponseDto;
 import com.sunshare.entity.EmissionFactor;
 import com.sunshare.entity.Installation;
+import com.sunshare.entity.MemberMeter;
 import com.sunshare.entity.User;
 import com.sunshare.repository.EnergyReadingRepository;
 import com.sunshare.repository.EnergyReadingRepository.ApprovedTotalsProjection;
@@ -30,16 +32,19 @@ public class InsightsService {
 
     private final EnergyReadingRepository energyReadingRepository;
     private final InstallationService installationService;
+    private final MemberMeterService memberMeterService;
     private final EmissionFactorService emissionFactorService;
     private final CurrentUserService currentUserService;
 
     public InsightsService(
             EnergyReadingRepository energyReadingRepository,
             InstallationService installationService,
+            MemberMeterService memberMeterService,
             EmissionFactorService emissionFactorService,
             CurrentUserService currentUserService) {
         this.energyReadingRepository = energyReadingRepository;
         this.installationService = installationService;
+        this.memberMeterService = memberMeterService;
         this.emissionFactorService = emissionFactorService;
         this.currentUserService = currentUserService;
     }
@@ -93,6 +98,28 @@ public class InsightsService {
                 installation.getCapacityKw(),
                 DATA_BASIS,
                 totalGen,
+                totalCons,
+                series
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public MeterInsightsDto getMeterInsights(Long meterId) {
+        User currentUser = currentUserService.getCurrentUser();
+        MemberMeter meter = memberMeterService.findReadableMeter(meterId, currentUser);
+
+        List<MonthlyTrendPointDto> series = mapTrends(
+                energyReadingRepository.findApprovedTrendsByMeter(meterId));
+
+        BigDecimal totalCons = series.stream()
+                .map(MonthlyTrendPointDto::consumptionKwh)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        return new MeterInsightsDto(
+                meter.getId(),
+                meter.getMeterNumber(),
+                meter.getLabel(),
+                DATA_BASIS,
                 totalCons,
                 series
         );
