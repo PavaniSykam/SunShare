@@ -249,7 +249,7 @@ npm run build
 
 | Team Member | Role & Module Ownership |
 | --- | --- |
-| **[Member 1 Name]** | Backend Architecture, Spring Security JWT, Auth & Asset CRUD APIs |
-| **[Member 2 Name]** | Energy Readings, Coordinator Review Workflow, Notifications & Reports CSV |
-| **[Member 3 Name]** | MySQL Schema Design, Community Insights Aggregations, Recharts Visualizations |
-| **[Member 4 Name]** | React Frontend Portals, Dashboards, Responsive UI, Documentation & Testing |
+| **Sykam Pavani** | Backend Architecture, Spring Security JWT, Auth & Asset CRUD APIs |
+| **Sonti Kusuma Kumari** | Energy Readings, Coordinator Review Workflow, Notifications & Reports CSV |
+| **Yelchuri Kiranmai** | MySQL Schema Design, Community Insights Aggregations, Recharts Visualizations |
+| **Simhadri Divya Sri** | React Frontend Portals, Dashboards, Responsive UI, Documentation & Testing |
